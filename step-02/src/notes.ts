@@ -1,0 +1,77 @@
+import { env } from "cloudflare:workers";
+
+/**
+ * Notes live in the NOTES KV namespace, never in Worker memory.
+ *
+ * Key:      "note:<id>"
+ * Value:    JSON Note (title, body, createdAt, id)
+ * Metadata: NoteSummary (id, title, createdAt), so list_notes can answer from
+ *           KV list() alone without reading every value. KV caps metadata at
+ *           1024 bytes; the title limit below keeps it well under that.
+ *
+ * Ids start with an inverted timestamp, so KV's lexicographic key order is
+ * newest first. The random suffix keeps ids unique within a millisecond.
+ */
+
+export const TITLE_MAX = 120; // ≤ 480 bytes of UTF-8, keeps metadata < 1024 bytes
+export const BODY_MAX = 10_000;
+export const LIST_LIMIT_MAX = 100;
+export const LIST_LIMIT_DEFAULT = 20;
+
+/** Matches ids made by newNoteId(): 11 base-36 chars, "-", 8 hex chars. */
+export const NOTE_ID_PATTERN = /^[0-9a-z]{11}-[0-9a-f]{8}$/;
+
+const KEY_PREFIX = "note:";
+/** Largest timestamp a JS Date can hold; subtracting from it inverts the order. */
+const MAX_TIMESTAMP = 8_640_000_000_000_000;
+
+export interface NoteSummary {
+  id: string;
+  title: string;
+  createdAt: string;
+}
+
+export interface Note extends NoteSummary {
+  body: string;
+}
+
+function newNoteId(now: number): string {
+  const inverted = (MAX_TIMESTAMP - now).toString(36).padStart(11, "0");
+  const random = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+  return `${inverted}-${random}`;
+}
+
+const keyFor = (id: string) => `${KEY_PREFIX}${id}`;
+
+export async function createNote(title: string, body: string): Promise<Note> {
+  const now = Date.now();
+  const note: Note = { id: newNoteId(now), title, body, createdAt: new Date(now).toISOString() };
+  const summary: NoteSummary = { id: note.id, title: note.title, createdAt: note.createdAt };
+  await env.NOTES.put(keyFor(note.id), JSON.stringify(note), { metadata: summary });
+  return note;
+}
+
+export async function getNote(id: string): Promise<Note | null> {
+  return env.NOTES.get<Note>(keyFor(id), "json");
+}
+
+/** Deletes the note and returns it, or returns null if there was no such note. */
+export async function deleteNote(id: string): Promise<Note | null> {
+  const note = await getNote(id);
+  if (!note) return null;
+  await env.NOTES.delete(keyFor(id));
+  return note;
+}
+
+export async function listNotes(
+  limit: number,
+  cursor?: string,
+): Promise<{ notes: NoteSummary[]; nextCursor: string | null }> {
+  const page = await env.NOTES.list<NoteSummary>({ prefix: KEY_PREFIX, limit, cursor });
+  const notes = page.keys.map(
+    (key) =>
+      // Every key written by createNote has metadata; fall back to the key for safety.
+      key.metadata ?? { id: key.name.slice(KEY_PREFIX.length), title: "(untitled)", createdAt: "" },
+  );
+  return { notes, nextCursor: page.list_complete ? null : page.cursor };
+}
