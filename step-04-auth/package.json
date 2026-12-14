@@ -1,0 +1,29 @@
+{
+  "name": "learn-mcp-step-04",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node scripts/smoke.mjs",
+    "db:generate": "node --experimental-strip-types --no-warnings scripts/generate-auth-schema.ts",
+    "db:migrate:local": "wrangler d1 migrations apply learn-mcp-step-04-auth --local",
+    "db:migrate:remote": "wrangler d1 migrations apply learn-mcp-step-04-auth --remote"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.30",
+    "@better-auth/mcp": "1.7.30",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.35.0",
+    "better-auth": "1.7.30",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261202.1",
+    "@modelcontextprotocol/client": "2.4.0",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.171.0"
+  }
+}
