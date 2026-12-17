@@ -155,7 +155,16 @@ async function mcpStatus(token) {
   });
   return res.status;
 }
-const tampered = a.token.body.access_token.replace(/.$/, (ch) => (ch === "A" ? "B" : "A"));
+// Change one character in the middle of the signature. (Not the last one: the
+// final base64url character of a 64-byte signature has 4 bits that decoding
+// ignores, so changing it can leave the signature bytes, and the token, valid.)
+function tamperSignature(jwt) {
+  const [header, payload, signature] = jwt.split(".");
+  const i = Math.floor(signature.length / 2);
+  const swapped = signature[i] === "A" ? "B" : "A";
+  return `${header}.${payload}.${signature.slice(0, i)}${swapped}${signature.slice(i + 1)}`;
+}
+const tampered = tamperSignature(a.token.body.access_token);
 check("a token with a broken signature is refused (401)", (await mcpStatus(tampered)) === 401);
 if (a.token.body.id_token) {
   check("the ID token (audience = client, not /mcp) is refused (401)", (await mcpStatus(a.token.body.id_token)) === 401);
