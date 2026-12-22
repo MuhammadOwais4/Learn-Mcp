@@ -1,0 +1,39 @@
+{
+  "name": "learn-mcp-step-05",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "smoke": "node scripts/smoke.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "node --experimental-strip-types --no-warnings scripts/generate-auth-schema.ts",
+    "db:migrate:local": "wrangler d1 migrations apply learn-mcp-step-05-auth --local",
+    "db:migrate:remote": "wrangler d1 migrations apply learn-mcp-step-05-auth --remote",
+    "pg:migrate": "node --env-file-if-exists=.dev.vars --experimental-strip-types --no-warnings scripts/pg-migrate.ts",
+    "pg:status": "node --env-file-if-exists=.dev.vars --experimental-strip-types --no-warnings scripts/pg-migrate.ts --status",
+    "pg:seed": "node --env-file-if-exists=.dev.vars --experimental-strip-types --no-warnings scripts/pg-seed.ts"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.30",
+    "@better-auth/mcp": "1.7.30",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.35.0",
+    "better-auth": "1.7.30",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261202.1",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "embedded-postgres": "19.0.0-beta.20",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.0"
+  }
+}

@@ -1,0 +1,24 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-05",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-15",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"observability": {
+		"enabled": true
+	},
+	// Public origin: the OAuth issuer is <this>/api/auth and the token audience is <this>/mcp.
+	// .dev.vars overrides it with http://localhost:8787 for `npm run dev`.
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-05.owais-mcp.workers.dev"
+	},
+	"d1_databases": [
+		{
+			"binding": "learn_mcp_step_05_auth",
+			"database_name": "learn-mcp-step-05-auth",
+			"database_id": "699130d2-9695-4fc9-b5ff-f7dbd3bec817"
+		}
+	]
+}
